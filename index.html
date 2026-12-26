@@ -7,15 +7,17 @@
   <meta name="description" content="Avec la grâce d'Allah, les grandes familles Alhadji Talba Abba Adam / Hadja Amma Cherif et Alhadji Maloum Sile / Maguira Gamo Mayo vous convient au mariage d'Adam Talba et Ache Maloum Kadidja, du 20 au 27 janvier 2027 à Garoua, Pitoa et Yaoundé.">
   <meta name="theme-color" content="#040B24">
 
+  <link rel="canonical" href="https://mariage-adam-et-ache.vercel.app/">
+
   <!-- Open Graph & WhatsApp Rich Link Preview -->
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fr_FR">
   <meta property="og:site_name" content="Mariage Adam Talba &amp; Ache Maloum Kadidja">
   <meta property="og:title" content="Mariage d'Adam Talba &amp; Ache Maloum Kadidja">
   <meta property="og:description" content="Du 20 au 27 janvier 2027 · Garoua, Pitoa &amp; Yaoundé. Découvrez le faire-part, le programme officiel des cérémonies et la vidéo du mariage.">
-  <meta property="og:url" content="https://mht951.github.io/mariage-adam-et-ache/">
-  <meta property="og:image" content="https://mht951.github.io/mariage-adam-et-ache/assets/images/og-preview.jpg">
-  <meta property="og:image:secure_url" content="https://mht951.github.io/mariage-adam-et-ache/assets/images/og-preview.jpg">
+  <meta property="og:url" content="https://mariage-adam-et-ache.vercel.app/">
+  <meta property="og:image" content="https://mariage-adam-et-ache.vercel.app/assets/images/og-preview.jpg">
+  <meta property="og:image:secure_url" content="https://mariage-adam-et-ache.vercel.app/assets/images/og-preview.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -25,8 +27,9 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Mariage d'Adam Talba &amp; Ache Maloum Kadidja">
   <meta name="twitter:description" content="Du 20 au 27 janvier 2027 · Garoua, Pitoa &amp; Yaoundé.">
-  <meta name="twitter:image" content="https://mht951.github.io/mariage-adam-et-ache/assets/images/og-preview.jpg">
+  <meta name="twitter:image" content="https://mariage-adam-et-ache.vercel.app/assets/images/og-preview.jpg">
 
+  <link rel="apple-touch-icon" href="assets/images/adam-ache-portrait.jpg">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23040B24'/%3E%3Crect x='4' y='4' width='56' height='56' rx='10' fill='none' stroke='%23C8A754' stroke-width='1.5'/%3E%3Ccircle cx='26' cy='32' r='11' fill='none' stroke='%23E4CB89' stroke-width='1.8'/%3E%3Ccircle cx='38' cy='32' r='11' fill='none' stroke='%23C8A754' stroke-width='1.8'/%3E%3Ctext x='32' y='36' text-anchor='middle' font-family='Georgia, serif' font-size='13' fill='%23FAF5EB'%3EA%26amp;A%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,6 +37,11 @@
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
+
+  <!-- Musique officielle du mariage (extraite de la vidéo) -->
+  <audio id="wedding-music" preload="auto" loop playsinline>
+    <source src="assets/audio/musique-mariage.mp3" type="audio/mpeg">
+  </audio>
 
   <!-- =====================================================================
        ÉCRAN D'OUVERTURE — SCEAU ROYAL D'INVITATION
@@ -49,11 +57,11 @@
       </p>
       <p class="entry-veil__date">Du 20 au 27 janvier 2027</p>
 
-      <button type="button" id="open-invitation-btn" class="entry-veil__seal" aria-label="Ouvrir l'invitation d'Adam Talba et Ache Maloum Kadidja">
+      <button type="button" id="open-invitation-btn" class="entry-veil__seal" aria-label="Ouvrir l'invitation d'Adam Talba et Ache Maloum Kadidja avec musique">
         <span class="entry-veil__monogram">A &amp; A</span>
         <span class="entry-veil__seal-sub">Ouvrir</span>
       </button>
-      <p class="entry-veil__hint">Touchez le sceau pour découvrir l'invitation</p>
+      <p class="entry-veil__hint">Touchez le sceau pour ouvrir l'invitation en musique</p>
     </div>
   </div>
 
@@ -80,13 +88,24 @@
         <a href="#contact">Contact</a>
       </nav>
 
-      <button type="button" id="menu-toggle" class="menu-toggle" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Ouvrir le menu de navigation">
-        <span class="menu-toggle__bars" aria-hidden="true">
-          <span></span>
-          <span></span>
-          <span></span>
-        </span>
-      </button>
+      <div class="header-actions">
+        <button type="button" id="music-toggle" class="music-toggle" aria-pressed="false" aria-label="Activer la musique de fond" title="Musique du mariage">
+          <span class="music-eq" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+          </span>
+          <span id="music-toggle-label" class="music-toggle__label">Musique</span>
+        </button>
+
+        <button type="button" id="menu-toggle" class="menu-toggle" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Ouvrir le menu de navigation">
+          <span class="menu-toggle__bars" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+          </span>
+        </button>
+      </div>
     </div>
   </header>
 

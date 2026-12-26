@@ -377,6 +377,81 @@ button {
   transform: scaleX(1);
 }
 
+.header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.music-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  height: 40px;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--gold-hairline);
+  background: rgba(8, 21, 62, 0.55);
+  color: var(--gold-200);
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  transition: border-color 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.music-toggle:hover {
+  border-color: var(--gold-300);
+  background: rgba(14, 40, 124, 0.52);
+}
+
+.music-toggle.is-playing {
+  border-color: var(--gold-hairline-strong);
+  box-shadow: 0 0 18px rgba(207, 176, 99, 0.22);
+}
+
+.music-toggle__label {
+  display: none;
+}
+
+@media (min-width: 480px) {
+  .music-toggle__label {
+    display: inline;
+  }
+}
+
+.music-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2.5px;
+  height: 14px;
+  width: 14px;
+  justify-content: center;
+}
+
+.music-eq span {
+  width: 2px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--gold-300);
+  opacity: 0.55;
+  transition: height 0.25s ease, opacity 0.25s ease;
+}
+
+.music-toggle.is-playing .music-eq span {
+  opacity: 1;
+  animation: eqBounce 1.1s ease-in-out infinite;
+}
+
+.music-toggle.is-playing .music-eq span:nth-child(1) { animation-delay: 0s; }
+.music-toggle.is-playing .music-eq span:nth-child(2) { animation-delay: 0.22s; }
+.music-toggle.is-playing .music-eq span:nth-child(3) { animation-delay: 0.44s; }
+
+@keyframes eqBounce {
+  0%, 100% { height: 4px; }
+  50% { height: 14px; }
+}
+
 .menu-toggle {
   display: inline-flex;
   align-items: center;

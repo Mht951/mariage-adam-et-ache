@@ -8,16 +8,102 @@
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ------------------------------------------------------------------------
-     1. OPENING VEIL (ROYAL SEAL CURTAIN)
+     1. BACKGROUND WEDDING MUSIC ENGINE + OPENING VEIL (ROYAL SEAL CURTAIN)
      ------------------------------------------------------------------------ */
   const veil = document.getElementById('entry-veil');
   const openInviteBtn = document.getElementById('open-invitation-btn');
+  const bgMusic = document.getElementById('wedding-music');
+  const musicToggle = document.getElementById('music-toggle');
+  const musicToggleLabel = document.getElementById('music-toggle-label');
+
+  const TARGET_VOLUME = 0.46;
+  let userMutedMusic = false;
+  let wasPlayingBeforeVideo = false;
+  let fadeTimer = null;
+
+  const updateMusicUI = (playing) => {
+    if (!musicToggle) return;
+    musicToggle.classList.toggle('is-playing', playing);
+    musicToggle.setAttribute('aria-pressed', String(playing));
+    musicToggle.setAttribute('aria-label', playing ? 'Couper la musique de fond' : 'Activer la musique de fond');
+    if (musicToggleLabel) {
+      musicToggleLabel.textContent = playing ? 'Son actif' : 'Musique';
+    }
+  };
+
+  const rampVolume = (audioEl, targetVol, durationMs = 900) => {
+    if (fadeTimer) clearInterval(fadeTimer);
+    const steps = 18;
+    const stepMs = durationMs / steps;
+    const startVol = audioEl.volume;
+    let current = 0;
+    fadeTimer = setInterval(() => {
+      current += 1;
+      const ratio = Math.min(1, current / steps);
+      audioEl.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * ratio));
+      if (current >= steps) {
+        clearInterval(fadeTimer);
+        fadeTimer = null;
+      }
+    }, stepMs);
+  };
+
+  const playBgMusic = () => {
+    if (!bgMusic || userMutedMusic) return;
+    bgMusic.volume = 0.05;
+    const p = bgMusic.play();
+    if (p && typeof p.then === 'function') {
+      p.then(() => {
+        updateMusicUI(true);
+        rampVolume(bgMusic, TARGET_VOLUME, 900);
+      }).catch(() => {
+        updateMusicUI(false);
+      });
+    } else {
+      bgMusic.volume = TARGET_VOLUME;
+      updateMusicUI(true);
+    }
+  };
+
+  const pauseBgMusic = () => {
+    if (!bgMusic) return;
+    if (fadeTimer) {
+      clearInterval(fadeTimer);
+      fadeTimer = null;
+    }
+    bgMusic.pause();
+    updateMusicUI(false);
+  };
+
+  musicToggle?.addEventListener('click', () => {
+    if (!bgMusic) return;
+    if (bgMusic.paused) {
+      userMutedMusic = false;
+      playBgMusic();
+    } else {
+      userMutedMusic = true;
+      pauseBgMusic();
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (!bgMusic) return;
+    if (document.hidden && !bgMusic.paused) {
+      bgMusic.pause();
+      updateMusicUI(false);
+    } else if (!document.hidden && !userMutedMusic && veil?.classList.contains('is-opened')) {
+      const videoPlaying = document.getElementById('official-video') && !document.getElementById('official-video').paused;
+      if (!videoPlaying) playBgMusic();
+    }
+  });
 
   const dismissVeil = () => {
     if (!veil || veil.classList.contains('is-opened')) return;
     veil.classList.add('is-opened');
     veil.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('no-scroll');
+    // Launch official wedding music inside the user's tap/click gesture
+    playBgMusic();
     // Trigger hero reveals right after curtain parts
     document.querySelectorAll('.hero [data-reveal]').forEach((el) => {
       el.classList.add('is-visible');
@@ -484,10 +570,25 @@
   videoEl?.addEventListener('play', () => {
     videoOverlay?.classList.add('is-hidden');
     videoEl.controls = true;
+    if (bgMusic && !bgMusic.paused) {
+      wasPlayingBeforeVideo = true;
+      pauseBgMusic();
+    }
+  });
+
+  videoEl?.addEventListener('pause', () => {
+    if (wasPlayingBeforeVideo && !userMutedMusic && !videoEl.ended) {
+      wasPlayingBeforeVideo = false;
+      playBgMusic();
+    }
   });
 
   videoEl?.addEventListener('ended', () => {
     videoOverlay?.classList.remove('is-hidden');
+    if (wasPlayingBeforeVideo && !userMutedMusic) {
+      wasPlayingBeforeVideo = false;
+      playBgMusic();
+    }
   });
 
   videoFullscreenBtn?.addEventListener('click', () => {
