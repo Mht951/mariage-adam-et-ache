@@ -95,6 +95,8 @@ img {
 button, a {
   font-family: inherit;
   color: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 a {
@@ -127,7 +129,10 @@ button {
 .container {
   width: 100%;
   max-width: var(--container-max);
-  margin-inline: auto;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
   padding-inline: clamp(1.25rem, 4vw, 2.75rem);
 }
 
@@ -136,11 +141,19 @@ button {
    ========================================================================== */
 .entry-veil {
   position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   z-index: 900;
-  display: grid;
-  place-items: center;
+  display: -webkit-flex;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 1.5rem;
+  cursor: pointer;
+  -webkit-overflow-scrolling: touch;
   background:
     radial-gradient(ellipse 75% 60% at 50% 30%, rgba(24, 60, 168, 0.32), transparent 72%),
     radial-gradient(ellipse 65% 55% at 50% 85%, rgba(207, 176, 99, 0.12), transparent 68%),
@@ -503,6 +516,10 @@ button {
 
 .mobile-drawer {
   position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   z-index: 390;
   display: flex;
@@ -515,6 +532,7 @@ button {
     radial-gradient(circle at 50% 25%, rgba(24, 60, 168, 0.35), transparent 65%),
     rgba(2, 6, 22, 0.97);
   backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.4s var(--ease-luxury), visibility 0.4s var(--ease-luxury);
@@ -752,6 +770,7 @@ button {
    ========================================================================== */
 .hero {
   position: relative;
+  min-height: 100vh;
   min-height: 100svh;
   display: flex;
   align-items: center;
@@ -1916,13 +1935,20 @@ button {
    ========================================================================== */
 .modal {
   position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   z-index: 950;
-  display: grid;
-  place-items: center;
+  display: -webkit-flex;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: clamp(1rem, 3vw, 2.25rem);
   background: rgba(2, 6, 22, 0.94);
   backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.38s var(--ease-luxury), visibility 0.38s var(--ease-luxury);

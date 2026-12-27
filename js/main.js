@@ -1,27 +1,33 @@
 /* ==========================================================================
    ADAM TALBA & ACHE MALOUM KADIDJA — INTERACTIVE EXPERIENCE ENGINE
+   Universal compatibility: iOS 12+ Safari, WhatsApp iOS/Android WebView, Desktop
    ========================================================================== */
 
-(() => {
+(function () {
   'use strict';
 
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var prefersReducedMotion = false;
+  try {
+    prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch (e) {
+    prefersReducedMotion = false;
+  }
 
   /* ------------------------------------------------------------------------
      1. BACKGROUND WEDDING MUSIC ENGINE + OPENING VEIL (ROYAL SEAL CURTAIN)
      ------------------------------------------------------------------------ */
-  const veil = document.getElementById('entry-veil');
-  const openInviteBtn = document.getElementById('open-invitation-btn');
-  const bgMusic = document.getElementById('wedding-music');
-  const musicToggle = document.getElementById('music-toggle');
-  const musicToggleLabel = document.getElementById('music-toggle-label');
+  var veil = document.getElementById('entry-veil');
+  var openInviteBtn = document.getElementById('open-invitation-btn');
+  var bgMusic = document.getElementById('wedding-music');
+  var musicToggle = document.getElementById('music-toggle');
+  var musicToggleLabel = document.getElementById('music-toggle-label');
 
-  const TARGET_VOLUME = 0.46;
-  let userMutedMusic = false;
-  let wasPlayingBeforeVideo = false;
-  let fadeTimer = null;
+  var TARGET_VOLUME = 0.46;
+  var userMutedMusic = false;
+  var wasPlayingBeforeVideo = false;
+  var fadeTimer = null;
 
-  const updateMusicUI = (playing) => {
+  function updateMusicUI(playing) {
     if (!musicToggle) return;
     musicToggle.classList.toggle('is-playing', playing);
     musicToggle.setAttribute('aria-pressed', String(playing));
@@ -29,89 +35,117 @@
     if (musicToggleLabel) {
       musicToggleLabel.textContent = playing ? 'Son actif' : 'Musique';
     }
-  };
+  }
 
-  const rampVolume = (audioEl, targetVol, durationMs = 900) => {
+  function rampVolume(audioEl, targetVol, durationMs) {
     if (fadeTimer) clearInterval(fadeTimer);
-    const steps = 18;
-    const stepMs = durationMs / steps;
-    const startVol = audioEl.volume;
-    let current = 0;
-    fadeTimer = setInterval(() => {
+    var steps = 18;
+    var stepMs = (durationMs || 900) / steps;
+    var startVol = 0.05;
+    try {
+      startVol = audioEl.volume;
+    } catch (e) {
+      return;
+    }
+    var current = 0;
+    fadeTimer = setInterval(function () {
       current += 1;
-      const ratio = Math.min(1, current / steps);
-      audioEl.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * ratio));
+      var ratio = Math.min(1, current / steps);
+      try {
+        audioEl.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * ratio));
+      } catch (e) {
+        clearInterval(fadeTimer);
+        fadeTimer = null;
+        return;
+      }
       if (current >= steps) {
         clearInterval(fadeTimer);
         fadeTimer = null;
       }
     }, stepMs);
-  };
+  }
 
-  const playBgMusic = () => {
+  function playBgMusic() {
     if (!bgMusic || userMutedMusic) return;
-    bgMusic.volume = 0.05;
-    const p = bgMusic.play();
-    if (p && typeof p.then === 'function') {
-      p.then(() => {
-        updateMusicUI(true);
-        rampVolume(bgMusic, TARGET_VOLUME, 900);
-      }).catch(() => {
-        updateMusicUI(false);
-      });
-    } else {
-      bgMusic.volume = TARGET_VOLUME;
-      updateMusicUI(true);
+    try {
+      bgMusic.volume = 0.05;
+    } catch (e) {
+      /* iOS Safari treats audio.volume as read-only */
     }
-  };
+    try {
+      var p = bgMusic.play();
+      if (p && typeof p.then === 'function') {
+        p.then(function () {
+          updateMusicUI(true);
+          rampVolume(bgMusic, TARGET_VOLUME, 900);
+        }).catch(function () {
+          updateMusicUI(false);
+        });
+      } else {
+        updateMusicUI(true);
+      }
+    } catch (e) {
+      updateMusicUI(false);
+    }
+  }
 
-  const pauseBgMusic = () => {
+  function pauseBgMusic() {
     if (!bgMusic) return;
     if (fadeTimer) {
       clearInterval(fadeTimer);
       fadeTimer = null;
     }
-    bgMusic.pause();
+    try {
+      bgMusic.pause();
+    } catch (e) {}
     updateMusicUI(false);
-  };
+  }
 
-  musicToggle?.addEventListener('click', () => {
-    if (!bgMusic) return;
-    if (bgMusic.paused) {
-      userMutedMusic = false;
-      playBgMusic();
-    } else {
-      userMutedMusic = true;
-      pauseBgMusic();
-    }
-  });
+  if (musicToggle) {
+    musicToggle.addEventListener('click', function () {
+      if (!bgMusic) return;
+      if (bgMusic.paused) {
+        userMutedMusic = false;
+        playBgMusic();
+      } else {
+        userMutedMusic = true;
+        pauseBgMusic();
+      }
+    });
+  }
 
-  document.addEventListener('visibilitychange', () => {
+  document.addEventListener('visibilitychange', function () {
     if (!bgMusic) return;
     if (document.hidden && !bgMusic.paused) {
-      bgMusic.pause();
+      try {
+        bgMusic.pause();
+      } catch (e) {}
       updateMusicUI(false);
-    } else if (!document.hidden && !userMutedMusic && veil?.classList.contains('is-opened')) {
-      const videoPlaying = document.getElementById('official-video') && !document.getElementById('official-video').paused;
+    } else if (!document.hidden && !userMutedMusic && veil && veil.classList.contains('is-opened')) {
+      var vid = document.getElementById('official-video');
+      var videoPlaying = vid && !vid.paused;
       if (!videoPlaying) playBgMusic();
     }
   });
 
-  const dismissVeil = () => {
+  function dismissVeil() {
     if (!veil || veil.classList.contains('is-opened')) return;
     veil.classList.add('is-opened');
     veil.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('no-scroll');
+    // Trigger hero reveals immediately
+    var heroReveals = document.querySelectorAll('.hero [data-reveal]');
+    for (var i = 0; i < heroReveals.length; i++) {
+      heroReveals[i].classList.add('is-visible');
+    }
     // Launch official wedding music inside the user's tap/click gesture
     playBgMusic();
-    // Trigger hero reveals right after curtain parts
-    document.querySelectorAll('.hero [data-reveal]').forEach((el) => {
-      el.classList.add('is-visible');
-    });
-  };
+  }
+
+  // Expose fail-safe global hook for iOS WebView inline fallback
+  window.__openWeddingInvitation = dismissVeil;
 
   if (veil) {
-    // If visitor arrived via a direct anchor link (e.g. #programme or #contact), skip veil
     if (window.location.hash && window.location.hash !== '#accueil') {
       veil.classList.add('is-opened');
       veil.setAttribute('aria-hidden', 'true');
@@ -119,11 +153,16 @@
       document.body.classList.add('no-scroll');
     }
 
-    openInviteBtn?.addEventListener('click', dismissVeil);
-    veil.addEventListener('click', (e) => {
+    if (openInviteBtn) {
+      openInviteBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        dismissVeil();
+      });
+    }
+    veil.addEventListener('click', function (e) {
       if (e.target === veil) dismissVeil();
     });
-    document.addEventListener('keydown', (e) => {
+    document.addEventListener('keydown', function (e) {
       if (!veil.classList.contains('is-opened') && (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) {
         e.preventDefault();
         dismissVeil();
@@ -134,49 +173,54 @@
   /* ------------------------------------------------------------------------
      2. STICKY HEADER, SCROLL-SPY & MOBILE DRAWER
      ------------------------------------------------------------------------ */
-  const header = document.getElementById('site-header');
-  const menuToggle = document.getElementById('menu-toggle');
-  const mobileDrawer = document.getElementById('mobile-drawer');
-  const navLinks = document.querySelectorAll('.desktop-nav a');
-  const drawerLinks = document.querySelectorAll('.mobile-drawer a');
-  const sections = document.querySelectorAll('main section[id]');
+  var header = document.getElementById('site-header');
+  var menuToggle = document.getElementById('menu-toggle');
+  var mobileDrawer = document.getElementById('mobile-drawer');
+  var navLinks = document.querySelectorAll('.desktop-nav a');
+  var drawerLinks = document.querySelectorAll('.mobile-drawer a');
+  var sections = document.querySelectorAll('main section[id]');
 
-  const setDrawerState = (open) => {
+  function setDrawerState(open) {
     if (!menuToggle || !mobileDrawer) return;
     menuToggle.setAttribute('aria-expanded', String(open));
     mobileDrawer.classList.toggle('is-open', open);
     mobileDrawer.setAttribute('aria-hidden', String(!open));
     document.body.classList.toggle('no-scroll', open);
-  };
+  }
 
-  menuToggle?.addEventListener('click', () => {
-    const isOpen = menuToggle.getAttribute('aria-expanded') === 'true';
-    setDrawerState(!isOpen);
-  });
+  if (menuToggle) {
+    menuToggle.addEventListener('click', function () {
+      var isOpen = menuToggle.getAttribute('aria-expanded') === 'true';
+      setDrawerState(!isOpen);
+    });
+  }
 
-  drawerLinks.forEach((link) => {
-    link.addEventListener('click', () => setDrawerState(false));
-  });
+  for (var d = 0; d < drawerLinks.length; d++) {
+    drawerLinks[d].addEventListener('click', function () {
+      setDrawerState(false);
+    });
+  }
 
-  const onScrollHeader = () => {
+  function onScrollHeader() {
+    var scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
     if (header) {
-      header.classList.toggle('is-scrolled', window.scrollY > 36);
+      header.classList.toggle('is-scrolled', scrollY > 36);
     }
 
-    // Active section highlight
-    const scrollMarker = window.scrollY + window.innerHeight * 0.35;
-    let activeId = 'accueil';
-    sections.forEach((sec) => {
-      if (sec.offsetTop <= scrollMarker) {
-        activeId = sec.id;
+    var scrollMarker = scrollY + window.innerHeight * 0.35;
+    var activeId = 'accueil';
+    for (var i = 0; i < sections.length; i++) {
+      if (sections[i].offsetTop <= scrollMarker) {
+        activeId = sections[i].id;
       }
-    });
+    }
 
-    navLinks.forEach((link) => {
-      const target = link.getAttribute('href')?.replace('#', '');
-      link.classList.toggle('is-active', target === activeId);
-    });
-  };
+    for (var j = 0; j < navLinks.length; j++) {
+      var href = navLinks[j].getAttribute('href') || '';
+      var target = href.replace('#', '');
+      navLinks[j].classList.toggle('is-active', target === activeId);
+    }
+  }
 
   window.addEventListener('scroll', onScrollHeader, { passive: true });
   onScrollHeader();
@@ -184,21 +228,24 @@
   /* ------------------------------------------------------------------------
      3. LIVE COUNTDOWN TO MERCREDI 20 JANVIER 2027 · 16H00 (WAT / UTC+1)
      ------------------------------------------------------------------------ */
-  const WEDDING_START = new Date('2027-01-20T16:00:00+01:00').getTime();
-  const WEDDING_END = new Date('2027-01-27T23:59:59+01:00').getTime();
+  var WEDDING_START = Date.parse('2027-01-20T16:00:00+01:00');
+  var WEDDING_END = Date.parse('2027-01-27T23:59:59+01:00');
 
-  const cdDays = document.getElementById('cd-days');
-  const cdHours = document.getElementById('cd-hours');
-  const cdMinutes = document.getElementById('cd-minutes');
-  const cdSeconds = document.getElementById('cd-seconds');
-  const cdGrid = document.getElementById('countdown-grid');
-  const cdStatus = document.getElementById('countdown-status');
+  var cdDays = document.getElementById('cd-days');
+  var cdHours = document.getElementById('cd-hours');
+  var cdMinutes = document.getElementById('cd-minutes');
+  var cdSeconds = document.getElementById('cd-seconds');
+  var cdGrid = document.getElementById('countdown-grid');
+  var cdStatus = document.getElementById('countdown-status');
 
-  const pad2 = (n) => String(Math.max(0, n)).padStart(2, '0');
+  function pad2(n) {
+    var v = Math.max(0, n);
+    return v < 10 ? '0' + v : String(v);
+  }
 
-  const updateCountdown = () => {
-    const now = Date.now();
-    const diff = WEDDING_START - now;
+  function updateCountdown() {
+    var now = Date.now();
+    var diff = WEDDING_START - now;
 
     if (diff <= 0) {
       if (cdGrid) cdGrid.style.display = 'none';
@@ -211,17 +258,17 @@
       return;
     }
 
-    const totalSec = Math.floor(diff / 1000);
-    const days = Math.floor(totalSec / 86400);
-    const hours = Math.floor((totalSec % 86400) / 3600);
-    const minutes = Math.floor((totalSec % 3600) / 60);
-    const seconds = totalSec % 60;
+    var totalSec = Math.floor(diff / 1000);
+    var days = Math.floor(totalSec / 86400);
+    var hours = Math.floor((totalSec % 86400) / 3600);
+    var minutes = Math.floor((totalSec % 3600) / 60);
+    var seconds = totalSec % 60;
 
     if (cdDays) cdDays.textContent = pad2(days);
     if (cdHours) cdHours.textContent = pad2(hours);
     if (cdMinutes) cdMinutes.textContent = pad2(minutes);
     if (cdSeconds) cdSeconds.textContent = pad2(seconds);
-  };
+  }
 
   updateCountdown();
   setInterval(updateCountdown, 1000);
@@ -229,40 +276,43 @@
   /* ------------------------------------------------------------------------
      4. SCROLL REVEAL CHOREOGRAPHY & SUBTLE PARALLAX
      ------------------------------------------------------------------------ */
-  const revealItems = document.querySelectorAll('[data-reveal]');
+  var revealItems = document.querySelectorAll('[data-reveal]');
 
   if ('IntersectionObserver' in window && !prefersReducedMotion) {
-    const revealObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            revealObserver.unobserve(entry.target);
+    var revealObserver = new IntersectionObserver(
+      function (entries) {
+        for (var i = 0; i < entries.length; i++) {
+          if (entries[i].isIntersecting) {
+            entries[i].target.classList.add('is-visible');
+            revealObserver.unobserve(entries[i].target);
           }
-        });
+        }
       },
       { threshold: 0.14, rootMargin: '0px 0px -40px 0px' }
     );
 
-    revealItems.forEach((el) => revealObserver.observe(el));
+    for (var r = 0; r < revealItems.length; r++) {
+      revealObserver.observe(revealItems[r]);
+    }
   } else {
-    revealItems.forEach((el) => el.classList.add('is-visible'));
+    for (var r2 = 0; r2 < revealItems.length; r2++) {
+      revealItems[r2].classList.add('is-visible');
+    }
   }
 
-  // Subtle GPU-accelerated parallax on hero portrait
-  const heroPortrait = document.getElementById('hero-portrait');
+  var heroPortrait = document.getElementById('hero-portrait');
   if (heroPortrait && !prefersReducedMotion) {
-    let ticking = false;
+    var ticking = false;
     window.addEventListener(
       'scroll',
-      () => {
+      function () {
         if (ticking) return;
         ticking = true;
-        requestAnimationFrame(() => {
-          const y = window.scrollY;
+        requestAnimationFrame(function () {
+          var y = window.pageYOffset || document.documentElement.scrollTop || 0;
           if (y < window.innerHeight * 1.2) {
-            const offset = Math.min(28, y * 0.045);
-            heroPortrait.style.transform = `translate3d(0, ${offset.toFixed(1)}px, 0)`;
+            var offset = Math.min(28, y * 0.045);
+            heroPortrait.style.transform = 'translate3d(0, ' + offset.toFixed(1) + 'px, 0)';
           }
           ticking = false;
         });
@@ -274,44 +324,48 @@
   /* ------------------------------------------------------------------------
      5. AMBIENT GOLDEN STARLIGHT DUST CANVAS (HERO)
      ------------------------------------------------------------------------ */
-  const canvas = document.getElementById('starlight-canvas');
-  if (canvas && !prefersReducedMotion) {
-    const ctx = canvas.getContext('2d');
-    let width = 0;
-    let height = 0;
-    let particles = [];
-    let animId = null;
-    let isHeroVisible = true;
+  var canvas = document.getElementById('starlight-canvas');
+  if (canvas && canvas.getContext && !prefersReducedMotion) {
+    var ctx = canvas.getContext('2d');
+    var width = 0;
+    var height = 0;
+    var particles = [];
+    var animId = null;
+    var isHeroVisible = true;
 
-    const resize = () => {
-      const rect = canvas.parentElement.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    function resizeCanvas() {
+      var rect = canvas.parentElement.getBoundingClientRect();
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
       width = rect.width;
       height = rect.height;
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const count = width < 700 ? 24 : 44;
-      particles = Array.from({ length: count }, () => ({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        r: Math.random() * 1.9 + 0.6,
-        vx: (Math.random() - 0.5) * 0.16,
-        vy: -(Math.random() * 0.22 + 0.06),
-        phase: Math.random() * Math.PI * 2,
-        speed: Math.random() * 0.018 + 0.008,
-        gold: Math.random() > 0.25,
-      }));
-    };
+      var count = width < 700 ? 22 : 42;
+      particles = [];
+      for (var i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 1.9 + 0.6,
+          vx: (Math.random() - 0.5) * 0.16,
+          vy: -(Math.random() * 0.22 + 0.06),
+          phase: Math.random() * Math.PI * 2,
+          speed: Math.random() * 0.018 + 0.008,
+          gold: Math.random() > 0.25,
+        });
+      }
+    }
 
-    const draw = () => {
+    function drawCanvas() {
       if (!isHeroVisible) {
         animId = null;
         return;
       }
       ctx.clearRect(0, 0, width, height);
-      for (const p of particles) {
+      for (var i = 0; i < particles.length; i++) {
+        var p = particles[i];
         p.x += p.vx;
         p.y += p.vy;
         p.phase += p.speed;
@@ -323,83 +377,89 @@
         if (p.x < -10) p.x = width + 10;
         if (p.x > width + 10) p.x = -10;
 
-        const alpha = 0.18 + ((Math.sin(p.phase) + 1) / 2) * 0.58;
+        var alpha = 0.18 + ((Math.sin(p.phase) + 1) / 2) * 0.58;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fillStyle = p.gold
-          ? `rgba(228, 203, 137, ${alpha.toFixed(2)})`
-          : `rgba(180, 205, 255, ${(alpha * 0.7).toFixed(2)})`;
+          ? 'rgba(228, 203, 137, ' + alpha.toFixed(2) + ')'
+          : 'rgba(180, 205, 255, ' + (alpha * 0.7).toFixed(2) + ')';
         ctx.fill();
       }
-      animId = requestAnimationFrame(draw);
-    };
+      animId = requestAnimationFrame(drawCanvas);
+    }
 
-    resize();
-    window.addEventListener('resize', resize, { passive: true });
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas, { passive: true });
 
     if ('IntersectionObserver' in window) {
-      const heroObserver = new IntersectionObserver(
-        (entries) => {
-          isHeroVisible = entries[0]?.isIntersecting ?? true;
-          if (isHeroVisible && !animId) draw();
+      var heroObserver = new IntersectionObserver(
+        function (entries) {
+          isHeroVisible = entries[0] ? entries[0].isIntersecting : true;
+          if (isHeroVisible && !animId) drawCanvas();
         },
         { threshold: 0.05 }
       );
       heroObserver.observe(canvas.parentElement);
     }
-    draw();
+    drawCanvas();
   }
 
   /* ------------------------------------------------------------------------
      6. INTERACTIVE PROGRAMME TIMELINE (DAY FILTER + GOLDEN PROGRESS SPINE)
      ------------------------------------------------------------------------ */
-  const dayTabs = document.querySelectorAll('.day-tab');
-  const timelineDays = document.querySelectorAll('.timeline-day');
-  const timelineEl = document.getElementById('programme-timeline');
-  const timelineProgress = document.getElementById('timeline-progress');
+  var dayTabs = document.querySelectorAll('.day-tab');
+  var timelineDays = document.querySelectorAll('.timeline-day');
+  var timelineEl = document.getElementById('programme-timeline');
+  var timelineProgress = document.getElementById('timeline-progress');
 
-  const updateTimelineSpine = () => {
+  function updateTimelineSpine() {
     if (!timelineEl || !timelineProgress) return;
-    const rect = timelineEl.getBoundingClientRect();
-    const viewMid = window.innerHeight * 0.62;
-    const pct = Math.max(0, Math.min(1, (viewMid - rect.top) / Math.max(1, rect.height)));
-    timelineProgress.style.height = `${(pct * 100).toFixed(1)}%`;
-  };
+    var rect = timelineEl.getBoundingClientRect();
+    var viewMid = window.innerHeight * 0.62;
+    var pct = Math.max(0, Math.min(1, (viewMid - rect.top) / Math.max(1, rect.height)));
+    timelineProgress.style.height = (pct * 100).toFixed(1) + '%';
+  }
 
   window.addEventListener('scroll', updateTimelineSpine, { passive: true });
   updateTimelineSpine();
 
-  dayTabs.forEach((tab) => {
-    tab.addEventListener('click', () => {
-      const filter = tab.dataset.day;
-      dayTabs.forEach((t) => {
-        const active = t === tab;
-        t.classList.toggle('is-active', active);
-        t.setAttribute('aria-selected', String(active));
-      });
-
-      timelineDays.forEach((dayGroup) => {
-        const match = filter === 'all' || dayGroup.dataset.day === filter;
-        dayGroup.classList.toggle('is-hidden', !match);
-        if (match) {
-          dayGroup.querySelectorAll('[data-reveal]').forEach((el) => el.classList.add('is-visible'));
+  for (var t = 0; t < dayTabs.length; t++) {
+    (function (tab) {
+      tab.addEventListener('click', function () {
+        var filter = tab.getAttribute('data-day');
+        for (var k = 0; k < dayTabs.length; k++) {
+          var active = dayTabs[k] === tab;
+          dayTabs[k].classList.toggle('is-active', active);
+          dayTabs[k].setAttribute('aria-selected', String(active));
         }
-      });
 
-      requestAnimationFrame(updateTimelineSpine);
-    });
-  });
+        for (var m = 0; m < timelineDays.length; m++) {
+          var dayGroup = timelineDays[m];
+          var match = filter === 'all' || dayGroup.getAttribute('data-day') === filter;
+          dayGroup.classList.toggle('is-hidden', !match);
+          if (match) {
+            var els = dayGroup.querySelectorAll('[data-reveal]');
+            for (var n = 0; n < els.length; n++) {
+              els[n].classList.add('is-visible');
+            }
+          }
+        }
+
+        requestAnimationFrame(updateTimelineSpine);
+      });
+    })(dayTabs[t]);
+  }
 
   /* ------------------------------------------------------------------------
      7. CALENDAR EXPORT (.ICS) — ALL 8 OFFICIAL CEREMONIES (WAT / UTC+1)
      ------------------------------------------------------------------------ */
-  const icsBtn = document.getElementById('download-ics-btn');
+  var icsBtn = document.getElementById('download-ics-btn');
   if (icsBtn) {
-    icsBtn.addEventListener('click', () => {
-      const events = [
+    icsBtn.addEventListener('click', function () {
+      var events = [
         {
           uid: 'adam-ache-01@mariage2027',
-          start: '20270120T150000Z', // 16:00 WAT
+          start: '20270120T150000Z',
           end: '20270120T180000Z',
           summary: 'Mariage Adam Talba & Ache Maloum Kadidja — Transport du trousseau',
           location: 'De Pitoa à Garoua (Face grande mosquée de Djamboutou)',
@@ -407,7 +467,7 @@
         },
         {
           uid: 'adam-ache-02@mariage2027',
-          start: '20270121T150000Z', // 16:00 WAT
+          start: '20270121T150000Z',
           end: '20270121T200000Z',
           summary: 'Mariage Adam Talba & Ache Maloum Kadidja — Fête d’au revoir',
           location: 'Garoua (Face grande mosquée de Djamboutou)',
@@ -415,7 +475,7 @@
         },
         {
           uid: 'adam-ache-03@mariage2027',
-          start: '20270122T060000Z', // 07:00 WAT
+          start: '20270122T060000Z',
           end: '20270122T090000Z',
           summary: 'Mariage Adam Talba & Ache Maloum Kadidja — Cérémonie religieuse (Nikah)',
           location: 'Garoua (Face grande mosquée de Djamboutou)',
@@ -423,7 +483,7 @@
         },
         {
           uid: 'adam-ache-04@mariage2027',
-          start: '20270122T150000Z', // 16:00 WAT
+          start: '20270122T150000Z',
           end: '20270122T190000Z',
           summary: 'Mariage Adam Talba & Ache Maloum Kadidja — Cérémonie de Dambordou',
           location: 'Garoua (Face grande mosquée de Djamboutou)',
@@ -431,7 +491,7 @@
         },
         {
           uid: 'adam-ache-05@mariage2027',
-          start: '20270123T090000Z', // 10:00 WAT
+          start: '20270123T090000Z',
           end: '20270123T120000Z',
           summary: 'Mariage Adam Talba & Ache Maloum Kadidja — Mariage civil',
           location: 'Mairie de Garoua 1er, Garoua, Cameroun',
@@ -439,7 +499,7 @@
         },
         {
           uid: 'adam-ache-06@mariage2027',
-          start: '20270123T130000Z', // 14:00 WAT
+          start: '20270123T130000Z',
           end: '20270123T150000Z',
           summary: 'Mariage Adam Talba & Ache Maloum Kadidja — Présentation de l’épouse à la belle-famille',
           location: 'Pitoa / Garoua, Cameroun',
@@ -447,7 +507,7 @@
         },
         {
           uid: 'adam-ache-07@mariage2027',
-          start: '20270123T150000Z', // 16:00 WAT
+          start: '20270123T150000Z',
           end: '20270123T200000Z',
           summary: 'Mariage Adam Talba & Ache Maloum Kadidja — Miskerou / Walima',
           location: 'Pitoa (domicile ALHADJI TALBA ABBA ADAM)',
@@ -464,7 +524,7 @@
         },
       ];
 
-      const lines = [
+      var lines = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
         'PRODID:-//Mariage Adam Talba & Ache Maloum Kadidja//FR',
@@ -472,71 +532,75 @@
         'X-WR-CALNAME:Mariage Adam Talba & Ache Maloum Kadidja',
       ];
 
-      const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-      events.forEach((ev) => {
+      var stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+      for (var i = 0; i < events.length; i++) {
+        var ev = events[i];
         lines.push('BEGIN:VEVENT');
-        lines.push(`UID:${ev.uid}`);
-        lines.push(`DTSTAMP:${stamp}`);
+        lines.push('UID:' + ev.uid);
+        lines.push('DTSTAMP:' + stamp);
         if (ev.allDay) {
-          lines.push(`DTSTART;VALUE=DATE:${ev.start}`);
-          lines.push(`DTEND;VALUE=DATE:${ev.end}`);
+          lines.push('DTSTART;VALUE=DATE:' + ev.start);
+          lines.push('DTEND;VALUE=DATE:' + ev.end);
         } else {
-          lines.push(`DTSTART:${ev.start}`);
-          lines.push(`DTEND:${ev.end}`);
+          lines.push('DTSTART:' + ev.start);
+          lines.push('DTEND:' + ev.end);
         }
-        lines.push(`SUMMARY:${ev.summary}`);
-        lines.push(`LOCATION:${ev.location}`);
-        lines.push(`DESCRIPTION:${ev.desc}`);
+        lines.push('SUMMARY:' + ev.summary);
+        lines.push('LOCATION:' + ev.location);
+        lines.push('DESCRIPTION:' + ev.desc);
         lines.push('END:VEVENT');
-      });
+      }
 
       lines.push('END:VCALENDAR');
 
-      const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
+      var blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
       a.href = url;
       a.download = 'mariage-adam-talba-ache-maloum-kadidja.ics';
       document.body.appendChild(a);
       a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      document.body.removeChild(a);
+      setTimeout(function () {
+        URL.revokeObjectURL(url);
+      }, 1000);
     });
   }
 
   /* ------------------------------------------------------------------------
      8. GALLERY LIGHTBOX & FAIRE-PART MODAL
      ------------------------------------------------------------------------ */
-  const setupModal = (modalId, openTriggerIds, closeBtnId) => {
-    const modal = document.getElementById(modalId);
+  function setupModal(modalId, openTriggerIds, closeBtnId) {
+    var modal = document.getElementById(modalId);
     if (!modal) return;
-    const closeBtn = document.getElementById(closeBtnId);
+    var closeBtn = document.getElementById(closeBtnId);
 
-    const open = () => {
+    function open() {
       modal.classList.add('is-open');
       modal.setAttribute('aria-hidden', 'false');
       document.body.classList.add('no-scroll');
-      closeBtn?.focus();
-    };
+      if (closeBtn) closeBtn.focus();
+    }
 
-    const close = () => {
+    function close() {
       modal.classList.remove('is-open');
       modal.setAttribute('aria-hidden', 'true');
       document.body.classList.remove('no-scroll');
-    };
+    }
 
-    openTriggerIds.forEach((id) => {
-      document.getElementById(id)?.addEventListener('click', open);
-    });
+    for (var i = 0; i < openTriggerIds.length; i++) {
+      var trigger = document.getElementById(openTriggerIds[i]);
+      if (trigger) trigger.addEventListener('click', open);
+    }
 
-    closeBtn?.addEventListener('click', close);
-    modal.addEventListener('click', (e) => {
+    if (closeBtn) closeBtn.addEventListener('click', close);
+    modal.addEventListener('click', function (e) {
       if (e.target === modal) close();
     });
-    document.addEventListener('keydown', (e) => {
+    document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && modal.classList.contains('is-open')) close();
     });
-  };
+  }
 
   setupModal('gallery-lightbox', ['open-lightbox-img', 'open-lightbox-btn'], 'close-lightbox-btn');
   setupModal('fairepart-modal', ['open-fairepart-btn'], 'close-fairepart-btn');
@@ -544,60 +608,69 @@
   /* ------------------------------------------------------------------------
      9. CINEMATOGRAPHIC VIDEO PLAYER INTERACTION
      ------------------------------------------------------------------------ */
-  const videoEl = document.getElementById('official-video');
-  const videoOverlay = document.getElementById('video-play-overlay');
-  const videoPlayBtn = document.getElementById('video-play-btn');
-  const videoFullscreenBtn = document.getElementById('video-fullscreen-btn');
+  var videoEl = document.getElementById('official-video');
+  var videoOverlay = document.getElementById('video-play-overlay');
+  var videoPlayBtn = document.getElementById('video-play-btn');
+  var videoFullscreenBtn = document.getElementById('video-fullscreen-btn');
 
-  const startCinemaVideo = () => {
+  function startCinemaVideo() {
     if (!videoEl) return;
-    videoOverlay?.classList.add('is-hidden');
+    if (videoOverlay) videoOverlay.classList.add('is-hidden');
     videoEl.controls = true;
-    const playPromise = videoEl.play();
-    if (playPromise && typeof playPromise.catch === 'function') {
-      playPromise.catch(() => {
-        // Fallback if browser blocks unmuted programmatic play
-        videoEl.controls = true;
-      });
+    try {
+      var playPromise = videoEl.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(function () {
+          videoEl.controls = true;
+        });
+      }
+    } catch (e) {
+      videoEl.controls = true;
     }
-  };
+  }
 
-  videoPlayBtn?.addEventListener('click', startCinemaVideo);
-  videoOverlay?.addEventListener('click', (e) => {
-    if (e.target === videoOverlay) startCinemaVideo();
-  });
+  if (videoPlayBtn) videoPlayBtn.addEventListener('click', startCinemaVideo);
+  if (videoOverlay) {
+    videoOverlay.addEventListener('click', function (e) {
+      if (e.target === videoOverlay) startCinemaVideo();
+    });
+  }
 
-  videoEl?.addEventListener('play', () => {
-    videoOverlay?.classList.add('is-hidden');
-    videoEl.controls = true;
-    if (bgMusic && !bgMusic.paused) {
-      wasPlayingBeforeVideo = true;
-      pauseBgMusic();
-    }
-  });
+  if (videoEl) {
+    videoEl.addEventListener('play', function () {
+      if (videoOverlay) videoOverlay.classList.add('is-hidden');
+      videoEl.controls = true;
+      if (bgMusic && !bgMusic.paused) {
+        wasPlayingBeforeVideo = true;
+        pauseBgMusic();
+      }
+    });
 
-  videoEl?.addEventListener('pause', () => {
-    if (wasPlayingBeforeVideo && !userMutedMusic && !videoEl.ended) {
-      wasPlayingBeforeVideo = false;
-      playBgMusic();
-    }
-  });
+    videoEl.addEventListener('pause', function () {
+      if (wasPlayingBeforeVideo && !userMutedMusic && !videoEl.ended) {
+        wasPlayingBeforeVideo = false;
+        playBgMusic();
+      }
+    });
 
-  videoEl?.addEventListener('ended', () => {
-    videoOverlay?.classList.remove('is-hidden');
-    if (wasPlayingBeforeVideo && !userMutedMusic) {
-      wasPlayingBeforeVideo = false;
-      playBgMusic();
-    }
-  });
+    videoEl.addEventListener('ended', function () {
+      if (videoOverlay) videoOverlay.classList.remove('is-hidden');
+      if (wasPlayingBeforeVideo && !userMutedMusic) {
+        wasPlayingBeforeVideo = false;
+        playBgMusic();
+      }
+    });
+  }
 
-  videoFullscreenBtn?.addEventListener('click', () => {
-    if (!videoEl) return;
-    startCinemaVideo();
-    if (videoEl.requestFullscreen) {
-      videoEl.requestFullscreen();
-    } else if (videoEl.webkitEnterFullscreen) {
-      videoEl.webkitEnterFullscreen();
-    }
-  });
+  if (videoFullscreenBtn) {
+    videoFullscreenBtn.addEventListener('click', function () {
+      if (!videoEl) return;
+      startCinemaVideo();
+      if (videoEl.requestFullscreen) {
+        videoEl.requestFullscreen();
+      } else if (videoEl.webkitEnterFullscreen) {
+        videoEl.webkitEnterFullscreen();
+      }
+    });
+  }
 })();

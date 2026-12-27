@@ -57,7 +57,7 @@
       </p>
       <p class="entry-veil__date">Du 20 au 27 janvier 2027</p>
 
-      <button type="button" id="open-invitation-btn" class="entry-veil__seal" aria-label="Ouvrir l'invitation d'Adam Talba et Ache Maloum Kadidja avec musique">
+      <button type="button" id="open-invitation-btn" class="entry-veil__seal" onclick="if(window.__openWeddingInvitation){window.__openWeddingInvitation();}else{var v=document.getElementById('entry-veil');if(v){v.classList.add('is-opened');}document.body.classList.remove('no-scroll');}" aria-label="Ouvrir l'invitation d'Adam Talba et Ache Maloum Kadidja avec musique">
         <span class="entry-veil__monogram">A &amp; A</span>
         <span class="entry-veil__seal-sub">Ouvrir</span>
       </button>
